@@ -1,8 +1,8 @@
 """
 train.py
 --------
-Huấn luyện mô hình lai SwinResNetHybrid với:
-  - Giai đoạn 1 (epoch 1-5)  : Freeze backbone, chỉ train head & projection
+Huấn luyện mô hình ResNet152 (timm) với:
+  - Giai đoạn 1 (epoch 1-5)  : Freeze backbone, chỉ train head
   - Giai đoạn 2 (epoch 6-end): Unfreeze toàn bộ, fine-tune với lr phân tầng
   - AdamW optimizer
   - CosineAnnealingLR scheduler
@@ -92,11 +92,14 @@ def validate(model, loader, criterion, device, epoch):
 # HELPER — FREEZE / UNFREEZE
 # ─────────────────────────────────────────────────────────────
 def freeze_backbones(model):
-    """Đóng băng ResNet50 và Swin backbone."""
-    for param in model.resnet_backbone.parameters():
+    """Đóng băng toàn bộ mạng, chỉ mở khóa Classifier Head."""
+    for param in model.parameters():
         param.requires_grad = False
-    for param in model.swin_backbone.parameters():
-        param.requires_grad = False
+        
+    # Mở khóa phần head (lớp tuyến tính cuối cùng)
+    for param in model.get_classifier().parameters():
+        param.requires_grad = True
+        
     trainable = sum(p.numel() for p in model.parameters()
                     if p.requires_grad)
     print(f"  🔒 Backbone frozen — trainable params: "
@@ -140,12 +143,14 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
         lr_head2    : float (lr cho head khi giai đoạn 2, mặc định 3e-4)
         save_path   : str   (đường dẫn lưu best model)
         save_history: str   (đường dẫn lưu history json)
+        num_classes : int   (số lượng lớp)
     """
     device        = config['device']
     total_epochs  = config['epochs']
     warmup_epochs = config.get('warmup_epochs', 5)
     save_path     = config['save_path']
     save_history  = config.get('save_history', 'models/history.json')
+    num_classes   = config['num_classes']
 
     os.makedirs(os.path.dirname(save_path),    exist_ok=True)
     os.makedirs(os.path.dirname(save_history), exist_ok=True)
@@ -160,7 +165,7 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
     best_acc = 0.0
 
     # ══════════════════════════════════════════════════════════
-    # GIAI ĐOẠN 1: Freeze backbone — chỉ train projection + fusion + head
+    # GIAI ĐOẠN 1: Freeze backbone — chỉ train head
     # ══════════════════════════════════════════════════════════
     print(f"\n{'='*60}")
     print(f"GIAI ĐOẠN 1: Freeze backbone "
@@ -189,7 +194,7 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
         is_best = vl_acc > best_acc
         if is_best:
             best_acc = vl_acc
-            _save_checkpoint(model, optimizer_1, epoch, vl_acc, save_path)
+            _save_checkpoint(model, optimizer_1, epoch, vl_acc, num_classes, save_path)
 
         _print_epoch(epoch, total_epochs, tr_loss, tr_acc,
                      vl_loss, vl_acc, current_lr, is_best)
@@ -213,14 +218,14 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
     lr_backbone = config.get('lr_backbone', 1e-5)
     lr_head2    = config.get('lr_head2',    3e-4)
 
-    # Lr phân tầng: backbone nhỏ hơn head để tránh phá pretrained weights
+    # Lr phân tầng: Lấy riêng tham số của head và backbone
+    head_params = list(model.get_classifier().parameters())
+    head_ids = [id(p) for p in head_params]
+    backbone_params = [p for p in model.parameters() if id(p) not in head_ids]
+
     optimizer_2 = AdamW([
-        {'params': model.resnet_backbone.parameters(),  'lr': lr_backbone},
-        {'params': model.swin_backbone.parameters(),    'lr': lr_backbone},
-        {'params': model.resnet_proj.parameters(),      'lr': lr_head2},
-        {'params': model.swin_proj.parameters(),        'lr': lr_head2},
-        {'params': model.attention_gate.parameters(),   'lr': lr_head2},
-        {'params': model.classifier.parameters(),       'lr': lr_head2},
+        {'params': backbone_params, 'lr': lr_backbone},
+        {'params': head_params,     'lr': lr_head2},
     ], weight_decay=1e-4)
 
     scheduler_2 = CosineAnnealingLR(
@@ -239,7 +244,7 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
         is_best = vl_acc > best_acc
         if is_best:
             best_acc = vl_acc
-            _save_checkpoint(model, optimizer_2, epoch, vl_acc, save_path)
+            _save_checkpoint(model, optimizer_2, epoch, vl_acc, num_classes, save_path)
 
         _print_epoch(epoch, total_epochs, tr_loss, tr_acc,
                      vl_loss, vl_acc, current_lr, is_best)
@@ -261,15 +266,15 @@ def train(model, train_loader, val_loader, config: dict) -> dict:
 # ─────────────────────────────────────────────────────────────
 # HELPER — LƯU CHECKPOINT
 # ─────────────────────────────────────────────────────────────
-def _save_checkpoint(model, optimizer, epoch, val_acc, path):
+def _save_checkpoint(model, optimizer, epoch, val_acc, num_classes, path):
     torch.save({
         'epoch':                epoch,
         'model_state_dict':     model.state_dict(),
         'optimizer_state_dict': optimizer.state_dict(),
         'val_acc':              val_acc,
-        'num_classes':          model.num_classes,
+        'num_classes':          num_classes,
     }, path)
-    print(f"  💾 Saved best model → {path}  (val_acc={val_acc:.2f}%)")
+    # Không in thêm dòng save ở đây để tránh nhiễu thanh tqdm, hàm _print_epoch đã có đánh dấu ★ BEST
 
 
 # ─────────────────────────────────────────────────────────────
@@ -289,6 +294,11 @@ if __name__ == "__main__":
         test_dir="data/test",
         batch_size=32,
     )
+    
+    # Lưu classes.json dùng cho việc load trên Web
+    os.makedirs('models', exist_ok=True)
+    with open('models/classes.json', 'w', encoding='utf-8') as f:
+        json.dump(classes, f, ensure_ascii=False, indent=2)
 
     model = build_model(
         num_classes=len(classes),
@@ -305,6 +315,7 @@ if __name__ == "__main__":
         'lr_head2':      3e-4,
         'save_path':     'models/best_model.pth',
         'save_history':  'models/history.json',
+        'num_classes':   len(classes),
     }
 
     train(model, train_loader, val_loader, config)
