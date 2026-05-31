@@ -18,8 +18,8 @@ def render_sidebar_info(history, classes, model):
         <div class="flora-thumb">🗺️</div>
         <div class="info-card-body">
           Bộ dữ liệu <strong>Flower Classification</strong> (Kaggle)
-          gồm <strong>{n_classes} loài hoa</strong>. Mô hình lai
-          <strong>Swin&nbsp;+&nbsp;ResNet50</strong> đạt
+          gồm <strong>{n_classes} loài hoa</strong>. Mô hình chính
+          <strong>ResNet152</strong> đạt
           <strong>{best_acc}</strong> val&nbsp;accuracy.
         </div>
       </div>
@@ -63,12 +63,23 @@ def render_sidebar_info(history, classes, model):
     # ── Quick settings ────────────────────────────────────────
     st.markdown("<div style='height:.5rem'></div>", unsafe_allow_html=True)
     st.markdown("**Cài đặt nhanh**")
+    
+    # Ép màu chữ cho các nút toggle hiển thị rõ ràng
+    st.markdown("""
+    <style>
+    div[data-testid="stCheckbox"] p, 
+    div[data-testid="stWidgetLabel"] p {
+        color: #333333 !important; 
+        font-weight: 500 !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
     top_k        = st.slider("Top K kết quả", 3, 10, 5, label_visibility="collapsed")
     st.caption(f"Hiển thị top {top_k} kết quả")
     show_strip   = st.toggle("Ảnh minh hoạ loài", value=True)
-    show_attn    = st.toggle("Trọng số Attention", value=True)
     show_quality = st.toggle("Cảnh báo chất lượng ảnh", value=True)
     show_chart   = st.toggle("Biểu đồ xác suất", value=True)
 
     # Trả về các giá trị cài đặt để Tab 1 sử dụng
-    return top_k, show_strip, show_attn, show_quality, show_chart
+    return top_k, show_strip, show_quality, show_chart

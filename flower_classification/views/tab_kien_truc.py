@@ -11,7 +11,7 @@ def render_tab_kien_truc():
             ("3","Huấn luyện mô hình (2 giai đoạn tự động)","<code>python src/train.py</code>"),
             ("4","Lưu danh sách classes","<code>python run_all.py</code>"),
             ("5","Đánh giá: Accuracy / Precision / Recall / F1 / CM","<code>python src/evaluate.py</code>"),
-            ("6","So sánh DenseNet-121, EfficientNet, ResNet đơn…","<code>python src/compare_models.py</code>"),
+            ("6","So sánh MobileNetV2, ViT-Base, ResNet152","<code>python src/compare_models.py</code>"),
             ("7","Khởi động Web App","<code>streamlit run app.py</code> → <b>localhost:8501</b>"),
         ]
         for num, title, desc in steps:
@@ -40,13 +40,12 @@ def render_tab_kien_truc():
             </div>""", unsafe_allow_html=True)
 
     with c_right:
-        st.markdown('<div class="sec-head">🏗 Kiến trúc mô hình</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sec-head">🏗 Kiến trúc mô hình (ResNet152)</div>', unsafe_allow_html=True)
         arch_blocks = [
             ("Input", ["Ảnh RGB 224×224", "→", "Normalize (ImageNet mean/std)"]),
-            ("Nhánh CNN — ResNet50", ["ResNet50 backbone (pretrained)", "→", "Flatten (2048)", "→", "Linear→BN→GELU (512)"]),
-            ("Nhánh Transformer — Swin-Tiny", ["Swin-Tiny patch4 window7", "→", "Global avg (768)", "→", "Linear→BN→GELU (512)"]),
-            ("Attention Fusion", ["Concat (1024)", "→", "Gate→Softmax (w_r, w_s)", "→", "w_r·r + w_s·s (512)"]),
-            ("Classifier Head", ["FC 512→256", "→", "BN→GELU→Dropout(0.4)", "→", "FC 256→N classes"]),
+            ("Trích xuất đặc trưng (CNN)", ["ResNet152 backbone (pretrained)", "→", "Global Avg Pooling"]),
+            ("Vector đặc trưng", ["Feature Vector (2048 chiều)"]),
+            ("Classifier Head", ["Linear Layer (Fully Connected)", "→", "N classes (Kết quả)"]),
         ]
         for label, chips in arch_blocks:
             chips_html = "".join(
@@ -68,7 +67,7 @@ def render_tab_kien_truc():
             <span class="arch-arrow">·</span>
             <span class="arch-chip">LR = 1e-3</span>
             <span class="arch-arrow">·</span>
-            <span class="arch-chip">Chỉ train head + projection</span>
+            <span class="arch-chip">Chỉ train classifier head</span>
           </div>
         </div>
         <div class="arch-box">

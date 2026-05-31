@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 from config import STATUS_META, WARN_CLS, GREEN_DARK, GREEN_MID, GREEN_PALE, PLOTLY_LAYOUT
 from predict import predict_image, analyze_image_quality
 
-def render_tab_nhan_dien(model, classes, device, top_k, show_strip, show_attn, show_quality, show_chart, load_html_func):
+def render_tab_nhan_dien(model, classes, device, top_k, show_strip, show_quality, show_chart, load_html_func):
     UPLOAD_ZONE_HTML = load_html_func("static/upload_zone.html")
     
     if UPLOAD_ZONE_HTML:
@@ -67,17 +67,6 @@ def render_tab_nhan_dien(model, classes, device, top_k, show_strip, show_attn, s
                         f'<span><strong>{w["msg"]}</strong>{(" — " + det) if det else ""}</span></div>',
                         unsafe_allow_html=True
                     )
-
-            if show_attn:
-                try:
-                    from predict import predict_transforms as ptf
-                    t  = ptf(img.convert("RGB")).unsqueeze(0).to(device)
-                    ww = model.get_attention_weights(t)[0]
-                    wr, ws = ww[0]*100, ww[1]*100
-                    a1, a2 = st.columns(2)
-                    a1.metric("ResNet50 (cục bộ)", f"{wr:.0f}%")
-                    a2.metric("Swin Transformer (toàn cục)", f"{ws:.0f}%")
-                except Exception: pass
 
             max_p = results[0][1] if results else 1.0
             for i, (name, prob) in enumerate(results):

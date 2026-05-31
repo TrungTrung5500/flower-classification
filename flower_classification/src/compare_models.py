@@ -2,12 +2,9 @@
 compare_models.py
 -----------------
 Huấn luyện nhanh và so sánh hiệu quả các kiến trúc:
-    1. DenseNet-121
-    2. EfficientNet-B0
-    3. EfficientNet-B4
-    4. ResNet50 (đơn)
-    5. Swin-Tiny (đơn)
-    6. SwinResNetHybrid (mô hình của đề tài)
+    1. MobileNetV2
+    2. ViT-Base
+    3. ResNet152 (mô hình chính của đề tài)
 
 Kết quả lưu vào:
     models/comparison_results.json
@@ -109,16 +106,13 @@ def run_comparison(train_dir='data/train',
     )
     NUM_CLASSES = len(classes)
 
-    # ── Danh sách mô hình so sánh ─────────────────────────────
+# ── Danh sách mô hình so sánh ─────────────────────────────
     # Mỗi entry: (tên hiển thị, timm_model_name hoặc None)
-    # None = dùng SwinResNetHybrid của đề tài
+    # None = dùng mô hình chính của đề tài
     model_configs = [
-        ("DenseNet-121",          "densenet121"),
-        ("EfficientNet-B0",       "efficientnet_b0"),
-        ("EfficientNet-B4",       "efficientnet_b4"),
-        ("ResNet50 (only)",       "resnet50"),
-        ("Swin-Tiny (only)",      "swin_tiny_patch4_window7_224"),
-        ("Swin+ResNet50 (Ours)",  None),   # ← mô hình của đề tài
+        ("MobileNetV2",         "mobilenetv2_100"),
+        ("ViT-Base",            "vit_base_patch16_224"),
+        ("ResNet152 (Ours)",    None),    # ← mô hình chính của đề tài
     ]
 
     results   = {}

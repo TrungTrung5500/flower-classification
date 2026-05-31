@@ -82,15 +82,15 @@ cmp_data = safe_json("models/comparison_results.json")
 col_info, col_main = st.columns([1, 3], gap="large")
 
 with col_info:
-    # Lấy các biến cấu hình do người dùng chọn ở thanh bên trái
-    top_k, show_strip, show_attn, show_quality, show_chart = render_sidebar_info(history, classes, model)
+    # Đã xóa show_attn khỏi phần nhận biến
+    top_k, show_strip, show_quality, show_chart = render_sidebar_info(history, classes, model)
 
 with col_main:
     tab1, tab2, tab3, tab4 = st.tabs(["Nhận diện", "Hiệu năng", "So sánh", "Kiến trúc & Hướng dẫn"])
 
     with tab1:
-        # Truyền toàn bộ biến cấu hình sang Tab 1 để xử lý
-        render_tab_nhan_dien(model, classes, device, top_k, show_strip, show_attn, show_quality, show_chart, load_interface_file)
+        # Đã xóa show_attn khỏi hàm truyền tham số
+        render_tab_nhan_dien(model, classes, device, top_k, show_strip, show_quality, show_chart, load_interface_file)
         
     with tab2:
         render_tab_hieu_nang(history, metrics, safe_img)

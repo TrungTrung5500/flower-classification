@@ -39,17 +39,32 @@ predict_transforms = transforms.Compose([
 # ─────────────────────────────────────────────────────────────
 def load_model(checkpoint_path: str, num_classes: int, device: str = 'cpu'):
     from model import build_model
+    # Khởi tạo mô hình (đã được sửa thành ResNet152 trong tệp model.py)
     model = build_model(num_classes=num_classes, pretrained=False, device=device)
+    
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(
             f"Không tìm thấy checkpoint: {checkpoint_path}\n"
-            "Hãy chạy train.py trước!"
+            "Hãy chạy run_all.py hoặc tệp huấn luyện trước!"
         )
+        
     ckpt = torch.load(checkpoint_path, map_location=device)
-    model.load_state_dict(ckpt['model_state_dict'])
+    
+    # Do thư viện timm và model cũ có cấu trúc lưu trọng số hơi khác nhau
+    # Cần kiểm tra xem trọng số được lưu dưới dạng model_state_dict hay trực tiếp
+    if 'model_state_dict' in ckpt:
+        model.load_state_dict(ckpt['model_state_dict'])
+        epoch = ckpt.get('epoch', '?')
+        val_acc = ckpt.get('val_acc', 0)
+    else:
+        # Trong trường hợp lưu trực tiếp (thường gặp khi chạy file mới)
+        model.load_state_dict(ckpt)
+        epoch = '?'
+        val_acc = 0.0
+        
     model.eval()
     print(f"[predict] Loaded '{checkpoint_path}' "
-          f"(epoch={ckpt.get('epoch','?')}, val_acc={ckpt.get('val_acc',0):.2f}%)")
+          f"(epoch={epoch}, val_acc={val_acc:.2f}%)")
     return model
 
 
