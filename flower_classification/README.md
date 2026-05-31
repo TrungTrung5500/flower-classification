@@ -1,6 +1,12 @@
 # 🌸 Flower Recognition AI
 > Ứng dụng mô hình học sâu trong nhận diện hoa  
-> Kiến trúc lai **Swin Transformer + ResNet50** + Web App Streamlit
+> Kiến trúc lõi **ResNet152** + Web App Streamlit
+
+---
+## 🏆 Kết quả đánh giá & So sánh
+- **ResNet152:** 94.90% 🥇
+- **MobileNetV2:** 93.97% 🥈
+- **ViT-Base:** 93.63% 🥉
 
 ---
 
@@ -9,33 +15,35 @@
 ```
 flower_classification/
 │
-├── data/
-│   ├── train/          ← Dữ liệu huấn luyện (tải từ Kaggle)
-│   └── test/           ← Dữ liệu kiểm tra
+├── data/                   ← Dữ liệu huấn luyện và kiểm tra
+├── demo/                   ← Ảnh mẫu để demo
+├── models/                 ← Tệp trọng số và kết quả đánh giá
 │
-├── demo/               ← Ảnh mẫu để demo trên Web
+├── src/                    ← Nhóm mã nguồn huấn luyện AI
+│   ├── compare_models.py
+│   ├── dataset.py
+│   ├── evaluate.py
+│   ├── model.py
+│   ├── predict.py
+│   └── train.py
 │
-├── models/             ← Model, history, metrics (tự sinh sau khi train)
-│   ├── best_model.pth
-│   ├── classes.json
-│   ├── history.json
-│   ├── eval_metrics.json
-│   ├── confusion_matrix.png
-│   ├── training_curves.png
-│   ├── comparison_results.json
-│   └── comparison_chart.png
+├── static/                 ← Nhóm tài nguyên Web (UI/UX)
+│   ├── header.html
+│   ├── modal_auth.html
+│   ├── style.css
+│   └── upload_zone.html
 │
-├── src/
-│   ├── dataset.py          ← Dataset + Augmentation + DataLoader
-│   ├── model.py            ← Kiến trúc SwinResNetHybrid
-│   ├── train.py            ← Huấn luyện (Progressive Fine-tuning)
-│   ├── evaluate.py         ← Đánh giá (Acc/Prec/Recall/F1/CM)
-│   ├── predict.py          ← Hàm dự đoán ảnh mới
-│   └── compare_models.py   ← So sánh với DenseNet-121, EfficientNet
+├── views/                  ← Nhóm các trang (tabs) của Web App
+│   ├── sidebar_info.py
+│   ├── tab_hieu_nang.py
+│   ├── tab_kien_truc.py
+│   ├── tab_nhan_dien.py
+│   └── tab_so_sanh.py
 │
-├── app.py              ← Web App Streamlit
-├── run_all.py          ← Lưu classes.json sau khi train
-├── requirements.txt
+├── app.py                  ← File khởi chạy chính của Web App (Streamlit)
+├── config.py               ← Cấu hình các hằng số hệ thống
+├── run_all.py              ← Script hỗ trợ (lưu classes)
+├── requirements.txt        ← Danh sách thư viện cần thiết
 └── README.md
 ```
 
@@ -84,7 +92,7 @@ python src/evaluate.py
 ```bash
 python src/compare_models.py
 ```
-So sánh: DenseNet-121, EfficientNet-B0, EfficientNet-B4, ResNet50 đơn, Swin-Tiny đơn, Hybrid của đề tài.
+So sánh: ResNet152, MobileNetV2, ViT-Base.
 
 ### Bước 7 — Khởi động Web App
 ```bash
@@ -94,23 +102,18 @@ Mở trình duyệt tại: **http://localhost:8501**
 
 ---
 
-## 🏗️ Kiến trúc mô hình lai
+## 🏗️ Kiến trúc mô hình chính
 
 ```
 Input (224×224×3)
     │
-    ├─► ResNet50 backbone ──► Flatten (2048) ──► Proj (512)
-    │                                                 │
-    └─► Swin-Tiny backbone ──────────── (768) ──► Proj (512)
-                                                       │
-                              Attention Gate ◄─────────┘
-                           (học w_resnet, w_swin động)
-                                    │
-                           w_r·r + w_s·s  →  (512)
-                                    │
-                          FC(512→256) → BN → GELU → Dropout
-                                    │
-                          FC(256→num_classes)  →  Logits
+    ├─► Data Augmentation (RandomResizedCrop, Flip, ColorJitter)
+    │
+    ├─► ResNet152 Backbone (Đóng băng GĐ1, Mở khóa GĐ2)
+    │
+    ├─► Global Average Pooling
+    │
+    └─► Classifier Head (Linear layer → Logits)
 ```
 
 ---
@@ -145,6 +148,6 @@ Input (224×224×3)
 ## 📚 Tài liệu tham khảo
 
 - **Dataset:** https://www.kaggle.com/datasets/marquis03/flower-classification
-- **Swin Transformer:** https://arxiv.org/pdf/2103.14030
-- **ResNet50:** https://arxiv.org/pdf/1512.03385
-- **Hybrid Model:** https://arxiv.org/pdf/2604.09468
+- **ResNet152:** https://arxiv.org/pdf/1512.03385
+- **MobileNetV2:** https://arxiv.org/abs/1801.04381
+- **Vision Transformer (ViT):** https://arxiv.org/abs/2010.11929
