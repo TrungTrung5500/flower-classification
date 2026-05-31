@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html, body { background:transparent; font-family:'Lato',sans-serif; }
+
+:root {
+  --g-dark:#1a531f; --g-mid:#3a7d44; --g-light:#6aa84f;
+  --g-pale:#e8f2e8; --g-border:#c3d9b8; --border:#e0e0d8;
+  --radius:12px;
+}
+
+/* Hidden real input */
+#file-input {
+  display:none;
+}
+
+/* ── Zone ── */
+#drop-zone {
+  border:2px dashed var(--g-border);
+  border-radius:var(--radius);
+  background:#f7fbf3;
+  min-height:320px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:0.8rem; padding:2rem;
+  cursor:pointer;
+  transition:border-color .2s, background .2s, transform .1s;
+  position:relative; overflow:hidden;
+  user-select:none;
+}
+#drop-zone:hover, #drop-zone.dragover {
+  border-color:var(--g-mid);
+  background:#f0f8ea;
+}
+#drop-zone.dragover { transform:scale(1.01); }
+#drop-zone.has-image { padding:1rem; cursor:default; }
+
+/* ── Empty state ── */
+.empty-state { text-align:center; pointer-events:none; }
+.empty-icon {
+  font-size:3.2rem; line-height:1;
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform:translateY(0); }
+  50%      { transform:translateY(-6px); }
+}
+.empty-title {
+  font-size:1rem; font-weight:700; color:#2d4a2d; margin:.6rem 0 .25rem;
+}
+.empty-hint { font-size:0.8rem; color:#8aaa8a; line-height:1.5; }
+.empty-hint strong { color:var(--g-mid); }
+
+.btn-browse {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--g-dark); color:#fff;
+  border:none; border-radius:8px; cursor:pointer;
+  font-family:'Lato',sans-serif; font-size:0.84rem; font-weight:700;
+  padding:.48rem 1.2rem;
+  transition:background .15s, transform .1s;
+  margin-top:.2rem;
+  pointer-events:all;
+}
+.btn-browse:hover  { background:var(--g-mid); }
+.btn-browse:active { transform:scale(.96); }
+
+/* ── Preview state ── */
+#preview-wrap {
+  display:none; width:100%; position:relative;
+}
+#drop-zone.has-image #preview-wrap { display:block; }
+#drop-zone.has-image .empty-state  { display:none; }
+
+#preview-img {
+  width:100%; max-height:420px;
+  object-fit:contain; border-radius:10px;
+  display:block;
+  box-shadow:0 4px 20px rgba(0,0,0,.1);
+}
+
+/* Meta row */
+#preview-meta {
+  display:flex; align-items:center; gap:.6rem;
+  padding:.6rem .8rem;
+  background:#fff; border:1px solid var(--border);
+  border-radius:8px; margin-top:.75rem;
+  font-size:.8rem; color:#555;
+}
+#preview-meta .meta-icon { font-size:1.1rem; }
+#preview-meta .meta-name { font-weight:700; color:#333; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#preview-meta .meta-size { color:#aaa; flex-shrink:0; }
+
+/* Action buttons row */
+#preview-actions {
+  display:flex; gap:.6rem; margin-top:.7rem;
+}
+.btn-action {
+  flex:1; display:inline-flex; align-items:center; justify-content:center;
+  gap:5px; border-radius:8px; cursor:pointer; border:none;
+  font-family:'Lato',sans-serif; font-size:.82rem; font-weight:700;
+  padding:.46rem .9rem; transition:background .15s;
+}
+.btn-change {
+  background:var(--g-pale); color:var(--g-dark);
+  border:1.5px solid var(--g-border);
+}
+.btn-change:hover { background:#ddf0dd; border-color:var(--g-mid); }
+.btn-remove {
+  background:#fff0f0; color:#c44;
+  border:1.5px solid #f5b0b0;
+}
+.btn-remove:hover { background:#ffe0e0; border-color:#e55; }
+
+/* ── Drag overlay hint ── */
+#drag-overlay {
+  display:none; position:absolute; inset:0;
+  background:rgba(106,168,79,.12);
+  border-radius:var(--radius);
+  align-items:center; justify-content:center;
+  pointer-events:none;
+}
+#drop-zone.dragover #drag-overlay { display:flex; }
+.drag-overlay-text {
+  font-size:1.2rem; font-weight:700; color:var(--g-dark);
+  background:#fff; padding:.6rem 1.4rem; border-radius:99px;
+  box-shadow:0 2px 12px rgba(0,0,0,.1);
+}
+
+/* ── Progress bar ── */
+#upload-progress {
+  display:none; width:100%; margin-top:.5rem;
+}
+.progress-track {
+  height:4px; background:var(--g-border); border-radius:99px; overflow:hidden;
+}
+.progress-fill {
+  height:100%; background:var(--g-dark); border-radius:99px;
+  width:0; transition:width .3s ease;
+}
+.progress-label {
+  font-size:.75rem; color:var(--g-mid); margin-top:.3rem; text-align:center;
+}
+</style>
+</head>
+<body>
+
+<input type="file" id="file-input" accept="image/*">
+
+<div id="drop-zone">
+  <!-- Drag overlay -->
+  <div id="drag-overlay">
+    <span class="drag-overlay-text">📂 Thả ảnh vào đây!</span>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state">
+    <div class="empty-icon">🌺</div>
+    <div class="empty-title">Kéo &amp; thả ảnh hoa vào đây</div>
+    <div class="empty-hint">
+      Hỗ trợ <strong>JPG · PNG · JPEG</strong><br>
+      Kích thước tối thiểu <strong>224×224 px</strong>
+    </div>
+    <button class="btn-browse" id="btn-browse">📁 Chọn từ máy tính</button>
+  </div>
+
+  <!-- Preview state -->
+  <div id="preview-wrap">
+    <img id="preview-img" src="" alt="preview">
+    <div id="preview-meta">
+      <span class="meta-icon">🖼</span>
+      <span class="meta-name" id="meta-name">—</span>
+      <span class="meta-size" id="meta-size">—</span>
+    </div>
+    <div id="upload-progress">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-label" id="progress-label">Đang xử lý…</div>
+    </div>
+    <div id="preview-actions">
+      <button class="btn-action btn-change" id="btn-change">🔄 Đổi ảnh</button>
+      <button class="btn-action btn-remove" id="btn-remove">✕ Xoá</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var zone     = document.getElementById('drop-zone');
+  var input    = document.getElementById('file-input');
+  var preview  = document.getElementById('preview-img');
+  var wrap     = document.getElementById('preview-wrap');
+  var metaName = document.getElementById('meta-name');
+  var metaSize = document.getElementById('meta-size');
+  var progWrap = document.getElementById('upload-progress');
+  var progFill = document.getElementById('progress-fill');
+  var progLbl  = document.getElementById('progress-label');
+
+  function fmtSize(bytes) {
+    if (bytes < 1024)       return bytes + ' B';
+    if (bytes < 1048576)    return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/1048576).toFixed(1) + ' MB';
+  }
+
+  function showProgress(cb) {
+    progWrap.style.display = 'block';
+    progFill.style.width   = '0%';
+    progLbl.textContent    = 'Đang tải lên…';
+    var w = 0;
+    var t = setInterval(function(){
+      w = Math.min(w + Math.random()*18 + 4, 90);
+      progFill.style.width = w + '%';
+    }, 80);
+    setTimeout(function(){
+      clearInterval(t);
+      progFill.style.width = '100%';
+      progLbl.textContent  = '✅ Sẵn sàng phân tích!';
+      setTimeout(function(){
+        progWrap.style.display='none';
+        if(cb) cb();
+      }, 600);
+    }, 900);
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      alert('Vui lòng chọn file ảnh (JPG, PNG, JPEG)');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      preview.src   = e.target.result;
+      metaName.textContent = file.name;
+      metaSize.textContent = fmtSize(file.size);
+      zone.classList.add('has-image');
+      showProgress(function(){
+        // Send base64 to Streamlit parent via postMessage
+        try {
+          window.parent.postMessage({
+            type: 'pn-file-selected',
+            dataUrl: e.target.result,
+            name: file.name,
+            size: file.size
+          }, '*');
+        } catch(err){}
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function reset() {
+    zone.classList.remove('has-image');
+    preview.src = '';
+    input.value = '';
+    progWrap.style.display = 'none';
+    try {
+      window.parent.postMessage({ type: 'pn-file-cleared' }, '*');
+    } catch(err){}
+  }
+
+  /* Click zone to open picker (only when empty) */
+  zone.addEventListener('click', function(e){
+    if (zone.classList.contains('has-image')) return;
+    if (e.target.closest('#btn-browse, #btn-change, #btn-remove')) return;
+    input.click();
+  });
+
+  /* Browse button */
+  document.getElementById('btn-browse').addEventListener('click', function(e){
+    e.stopPropagation(); input.click();
+  });
+
+  /* Change / Remove */
+  document.getElementById('btn-change').addEventListener('click', function(e){
+    e.stopPropagation(); input.click();
+  });
+  document.getElementById('btn-remove').addEventListener('click', function(e){
+    e.stopPropagation(); reset();
+  });
+
+  /* File input change */
+  input.addEventListener('change', function(){
+    if (input.files[0]) loadFile(input.files[0]);
+  });
+
+  /* Drag & drop */
+  ['dragenter','dragover'].forEach(function(ev){
+    zone.addEventListener(ev, function(e){
+      e.preventDefault(); e.stopPropagation();
+      zone.classList.add('dragover');
+    });
+  });
+  ['dragleave','dragend'].forEach(function(ev){
+    zone.addEventListener(ev, function(e){
+      e.preventDefault(); zone.classList.remove('dragover');
+    });
+  });
+  zone.addEventListener('drop', function(e){
+    e.preventDefault(); e.stopPropagation();
+    zone.classList.remove('dragover');
+    var files = e.dataTransfer.files;
+    if (files && files[0]) loadFile(files[0]);
+  });
+
+  /* Prevent browser from opening dropped files */
+  document.addEventListener('dragover', function(e){ e.preventDefault(); });
+  document.addEventListener('drop',     function(e){ e.preventDefault(); });
+})();
+</script>
+</body>
+</html>

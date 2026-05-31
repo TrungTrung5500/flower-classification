@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# Mô hình và Dữ liệu nặng (Nếu muốn người khác tự tải model riêng)
+# models/best_model.pth
+
+# Môi trường ảo (nếu có)
+venv/
+.venv/
+env/
+
+# Thư mục cấu hình của VS Code
+.vscode/
