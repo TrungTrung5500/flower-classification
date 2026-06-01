@@ -1,0 +1,16 @@
+# Bỏ qua thư mục chứa ảnh
+data/
+
+# Bỏ qua file mô hình nặng ở bất kỳ đâu
+**/models/*.pth
+
+# Bỏ qua file rác của Python và môi trường ảo
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Chặn MỌI file nén và MỌI file mô hình ở bất kỳ đâu trong dự án
+*.zip
+*.pth
